@@ -1,0 +1,6 @@
+{
+  "name": "ContentPilot AI",
+  "description": "Generate a complete monthly social media content strategy in less than 60 seconds with highly personalized AI calendars, hooks, and hashtags.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

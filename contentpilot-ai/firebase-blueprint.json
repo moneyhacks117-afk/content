@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "A waitlist lead representing a business profile, content challenges, and target platforms",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the lead"
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address"
+        },
+        "businessName": {
+          "type": "string",
+          "description": "User business or creator brand name"
+        },
+        "industry": {
+          "type": "string",
+          "description": "Primary industry sector of the business"
+        },
+        "targetAudience": {
+          "type": "string",
+          "description": "Target demographics or audience persona description"
+        },
+        "platforms": {
+          "type": "array",
+          "description": "The list of social channels targeted by the creator"
+        },
+        "pricingTier": {
+          "type": "string",
+          "enum": ["free", "pro", "agency"],
+          "description": "Target plan choice during validation phase"
+        },
+        "painPoint": {
+          "type": "string",
+          "description": "The major bottleneck or challenge keeping the creator from consistency"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Universal ISO timestamp when registration occurred"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Associated firebase user UID if authenticated"
+        }
+      },
+      "required": ["id", "email", "businessName", "industry", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Waitlist leads, audience statistics, and customized branding profiles captured dynamically."
+    }
+  }
+}

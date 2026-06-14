@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global safety net - default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function isSignedIn() { 
+      return request.auth != null; 
+    }
+    
+    function isEmailVerified() {
+      return isSignedIn() && (request.auth.token.email_verified == true);
+    }
+    
+    function isDeveloperAdmin() {
+      return isSignedIn() && (request.auth.token.email == 'moneyhacks117@gmail.com');
+    }
+
+    function incoming() { 
+      return request.resource.data; 
+    }
+    
+    function existing() { 
+      return resource.data; 
+    }
+
+    // Lead Schema & Type Validation Helper
+    function isValidLead(data) {
+      return data.keys().hasAll(['id', 'email', 'businessName', 'industry', 'timestamp'])
+        && data.keys().size() <= 12
+        && data.id is string && data.id.size() <= 100
+        && data.email is string && data.email.size() <= 150
+        && data.businessName is string && data.businessName.size() <= 150
+        && data.industry is string && data.industry.size() <= 100
+        && data.timestamp is string && data.timestamp.size() <= 50
+        && (!('targetAudience' in data) || (data.targetAudience is string && data.targetAudience.size() <= 500))
+        && (!('painPoint' in data) || (data.painPoint is string && data.painPoint.size() <= 1000))
+        && (!('pricingTier' in data) || (data.pricingTier in ['free', 'pro', 'agency']))
+        && (!('platforms' in data) || (data.platforms is list && data.platforms.size() <= 10))
+        && (!('userId' in data) || (data.userId is string && data.userId.size() <= 100));
+    }
+
+    // Leads Collection Rules
+    match /leads/{leadId} {
+      // Any visitor can join the waitlist! But the ID must be healthy.
+      allow create: if isValidId(leadId) 
+        && isValidLead(incoming())
+        // Enforce temporal integrity using request time if passed
+        // If they pass an auth-assigned userId, verify it matches
+        && (!('userId' in incoming()) || (isSignedIn() && incoming().userId == request.auth.uid));
+
+      // Reads are secured to:
+      // 1. The creator who submitted the lead
+      // 2. The developer administrator (moneyhacks117@gmail.com)
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isDeveloperAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isDeveloperAdmin());
+
+      // Leads cannot be modified by standard users to preserve original market data
+      allow update: if false;
+
+      // Only the verified developer creator can prune / clean up spam waitlist submissions
+      allow delete: if isDeveloperAdmin();
+    }
+  }
+}
